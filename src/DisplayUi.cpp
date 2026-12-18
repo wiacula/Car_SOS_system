@@ -8,37 +8,29 @@ bool DisplayUi::begin() {
   return true;
 }
 
-void DisplayUi::showStartupAnimation(uint8_t frame) {
+void DisplayUi::drawStartupHeader(const char* status) {
   if (!ready_) {
     return;
   }
   oled_.clearDisplay();
-  oled_.drawRoundRect(1, 1, 126, 62, 7, SSD1306_WHITE);
   oled_.setTextColor(SSD1306_WHITE);
   oled_.setTextSize(1);
-  oled_.setCursor(16, 7);
-  oled_.print("SYSTEM RATUNKOWY");
-  oled_.drawFastHLine(12, 17, 104, SSD1306_WHITE);
+  oled_.setCursor(3, 2);
+  oled_.print("SYSTEM SOS");
+  oled_.setCursor(94, 2);
+  oled_.print(status);
+  oled_.drawFastHLine(2, 11, 124, SSD1306_WHITE);
+}
 
-  oled_.drawLine(28, 40, 35, 40, SSD1306_WHITE);
-  oled_.drawLine(35, 40, 42, 29, SSD1306_WHITE);
-  oled_.drawLine(42, 29, 68, 29, SSD1306_WHITE);
-  oled_.drawLine(68, 29, 77, 40, SSD1306_WHITE);
-  oled_.drawLine(24, 40, 80, 40, SSD1306_WHITE);
-  oled_.drawLine(28, 40, 28, 45, SSD1306_WHITE);
-  oled_.drawLine(28, 45, 80, 45, SSD1306_WHITE);
-  oled_.drawLine(80, 45, 80, 40, SSD1306_WHITE);
-  oled_.fillCircle(40, 45, 4, SSD1306_WHITE);
-  oled_.fillCircle(68, 45, 4, SSD1306_WHITE);
-
-  oled_.drawCircle(101, 36, 8 + ((frame / 3) % 3), SSD1306_WHITE);
-  oled_.setTextSize(1);
-  oled_.setCursor(92, 33);
-  oled_.print("SOS");
-
-  oled_.drawRoundRect(13, 54, 102, 7, 3, SSD1306_WHITE);
-  const int marker = 15 + (frame * 5) % 88;
-  oled_.fillRoundRect(marker, 56, 12, 3, 1, SSD1306_WHITE);
+void DisplayUi::showStartupScreen() {
+  if (!ready_) {
+    return;
+  }
+  drawStartupHeader("START");
+  oled_.setCursor(24, 24);
+  oled_.print("INICJALIZACJA");
+  oled_.setCursor(7, 45);
+  oled_.print("Sprawdzanie modulow");
   oled_.display();
 }
 
@@ -46,12 +38,7 @@ void DisplayUi::showStartupSelfTest(const StartupSelfTestData& data) {
   if (!ready_) {
     return;
   }
-  oled_.clearDisplay();
-  oled_.setTextColor(SSD1306_WHITE);
-  oled_.setTextSize(1);
-  oled_.setCursor(13, 1);
-  oled_.print("AUTOTEST STARTOWY");
-  oled_.drawFastHLine(2, 9, 124, SSD1306_WHITE);
+  drawStartupHeader("TEST");
 
   oled_.setCursor(3, 12);
   oled_.print("MPU: ");
@@ -98,30 +85,22 @@ void DisplayUi::showCalibrationMessage(uint8_t progress, bool sampling) {
   if (!ready_) {
     return;
   }
-  oled_.clearDisplay();
-  oled_.drawRoundRect(1, 1, 126, 62, 6, SSD1306_WHITE);
+  drawStartupHeader("MPU");
   oled_.setTextColor(SSD1306_WHITE);
-  oled_.setTextSize(2);
-  oled_.setCursor(4, 7);
-  oled_.print("KALIBRACJA");
-  oled_.setCursor(10, 25);
-  oled_.print("CZUJNIKOW");
   oled_.setTextSize(1);
-  oled_.setCursor(7, 44);
-  oled_.print(sampling ? "PROBKOWANIE" : "STABILIZACJA");
-  oled_.setCursor(83, 44);
+  oled_.setCursor(15, 20);
+  oled_.print("MPU-6050");
+  oled_.setCursor(15, 31);
+  oled_.print(sampling ? "Probkowanie..." : "Nie ruszaj urz.");
+  oled_.setCursor(15, 43);
+  oled_.print(sampling ? "Kalibracja" : "Stabilizacja");
+  oled_.setCursor(93, 43);
   oled_.print(progress);
   oled_.print("%");
-  oled_.drawCircle(117, 43, 5, SSD1306_WHITE);
-  static const int8_t spinnerX[] = {0, 1, 1, 1, 0, -1, -1, -1};
-  static const int8_t spinnerY[] = {-1, -1, 0, 1, 1, 1, 0, -1};
-  const uint8_t spinnerFrame = (millis() / 120) % 8;
-  oled_.fillCircle(117 + spinnerX[spinnerFrame] * 4,
-                   43 + spinnerY[spinnerFrame] * 4, 2, SSD1306_WHITE);
-  oled_.drawRoundRect(8, 54, 112, 7, 3, SSD1306_WHITE);
-  const int progressWidth = (108 * progress) / 100;
+  oled_.drawRoundRect(12, 54, 104, 7, 3, SSD1306_WHITE);
+  const int progressWidth = (100 * progress) / 100;
   if (progressWidth > 0) {
-    oled_.fillRoundRect(10, 56, progressWidth, 3, 1, SSD1306_WHITE);
+    oled_.fillRoundRect(14, 56, progressWidth, 3, 1, SSD1306_WHITE);
   }
   oled_.display();
 }

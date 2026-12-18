@@ -47,7 +47,7 @@ struct StartupSelfTestData {
 class DisplayUi {
  public:
   bool begin();
-  void showStartupAnimation(uint8_t frame);
+  void showStartupScreen();
   void showStartupSelfTest(const StartupSelfTestData& data);
   void showCalibrationMessage(uint8_t progress, bool sampling);
   void show(SystemState state,
@@ -67,6 +67,7 @@ class DisplayUi {
             const DisplayMenuData& menuData);
 
  private:
+  void drawStartupHeader(const char* status);
   void showMenu(uint8_t page,
                 float g,
                 const String& gpsLine,

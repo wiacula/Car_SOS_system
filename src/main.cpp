@@ -31,7 +31,7 @@ static uint32_t last_ui = 0;
 static uint32_t last_contacts_refresh = 0;
 static uint32_t last_gsm_refresh = 0;
 static uint32_t startup_self_test_started_ms = 0;
-static constexpr uint32_t STARTUP_SELF_TEST_DISPLAY_MS = 5000;
+static constexpr uint32_t STARTUP_SELF_TEST_DISPLAY_MS = 2500;
 static uint8_t sms_sent_total = 0;
 static uint8_t menu_page = 0;
 static bool imu_ok = false;
@@ -139,10 +139,7 @@ void setup() {
 
   ui.begin();
   logWebEvent("Uruchomienie systemu");
-  for (uint8_t frame = 0; frame < 24; ++frame) {
-    ui.showStartupAnimation(frame);
-    delay(70);
-  }
+  ui.showStartupScreen();
   sms_numbers_available = loadEmergencyNumbers(sms_numbers);
   if (!sms_numbers_available) {
     Serial.println("Nie mozna odczytac listy numerow SMS");
@@ -150,19 +147,9 @@ void setup() {
   last_contacts_refresh = millis();
   const bool imu_started = crash.begin();
   imu_ok = imu_started;
+  const uint32_t stabilization_started_ms = millis();
   if (imu_ok) {
     Serial.println("MPU-6050: stabilizacja przed kalibracja...");
-    const uint32_t stabilizationStart = millis();
-    ui.showCalibrationMessage(0, false);
-    while (millis() - stabilizationStart < 3000) {
-      const uint8_t progress =
-          (millis() - stabilizationStart) * 100 / 3000;
-      ui.showCalibrationMessage(progress, false);
-      delay(80);
-    }
-    imu_ok = crash.calibrate(showCalibrationProgress);
-    logWebEvent(imu_ok ? "Kalibracja MPU-6050 zakonczona"
-                       : "Blad kalibracji MPU-6050");
   }
   if (!imu_started) {
     logWebEvent("MPU-6050 niedostepny");
@@ -173,6 +160,23 @@ void setup() {
   gsm.refreshStatus();
   last_gsm_refresh = millis();
   logGsmStatusIfChanged();
+
+  if (imu_ok) {
+    const uint8_t initial_progress = min(
+        static_cast<uint32_t>(100),
+        (millis() - stabilization_started_ms) * 100 / 3000);
+    ui.showCalibrationMessage(initial_progress, false);
+    while (millis() - stabilization_started_ms < 3000) {
+      const uint8_t progress =
+          (millis() - stabilization_started_ms) * 100 / 3000;
+      ui.showCalibrationMessage(progress, false);
+      delay(80);
+    }
+    imu_ok = crash.calibrate(showCalibrationProgress);
+    logWebEvent(imu_ok ? "Kalibracja MPU-6050 zakonczona"
+                       : "Blad kalibracji MPU-6050");
+  }
+
   emergency.begin();
   demoWebBegin();
   logWebEvent("System gotowy do monitorowania");

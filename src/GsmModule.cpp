@@ -257,6 +257,21 @@ String GsmModule::readAtResponse(uint32_t timeout_ms) {
   return response;
 }
 
+static String readSmsPrompt(uint32_t timeout_ms) {
+  String response;
+  const uint32_t start = millis();
+  while (millis() - start < timeout_ms) {
+    while (gsmSerial.available() > 0) {
+      response += static_cast<char>(gsmSerial.read());
+      if (response.indexOf(">") >= 0 || response.indexOf("ERROR") >= 0) {
+        return response;
+      }
+    }
+    delay(5);
+  }
+  return response;
+}
+
 bool GsmModule::expectOk(uint32_t timeout_ms) {
   const String r = readAtResponse(timeout_ms);
   return r.indexOf("OK") >= 0;
@@ -276,9 +291,17 @@ bool GsmModule::sendSms(const char* number, const String& text) {
   cmd += "\"";
   sendAt(cmd);
 
-  const String prompt = readUntil(">", 4000);
+  const String prompt = readSmsPrompt(4000);
   if (prompt.indexOf(">") < 0) {
-    last_error_ = "brak promptu SMS";
+    String modem_response = prompt;
+    modem_response.trim();
+    last_error_ = "AT+CMGS: ";
+    last_error_ += modem_response.length() > 0
+                       ? modem_response
+                       : "timeout - brak odpowiedzi modemu";
+    Serial.print("Modem nie zwrocil promptu SMS. Odpowiedz: ");
+    Serial.println(modem_response.length() > 0 ? modem_response
+                                               : "(brak odpowiedzi)");
     return false;
   }
 
